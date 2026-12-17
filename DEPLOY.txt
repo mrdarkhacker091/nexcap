@@ -1,0 +1,7 @@
+NEXUS CAPTCHA deploy notes
+1) Root directory must be this folder (package.json visible).
+2) Framework: Next.js. Build: npm run build. Start: npm start.
+3) Vercel: Import repo, framework preset Next.js, deploy.
+4) Netlify: Use @netlify/plugin-nextjs (netlify.toml included).
+5) Render: Use render.yaml or Web Service, Node 20, build && start.
+Do not set publish directory to project root without building.

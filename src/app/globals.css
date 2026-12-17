@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700&display=swap');
+body {
+  @apply bg-nexus-bg text-slate-100 antialiased min-h-screen;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(225,6,0,0.18), transparent),
+    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(59,130,246,0.12), transparent);
+}
+.nx-card { @apply rounded-2xl border border-nexus-border bg-nexus-card/90 shadow-xl; }
+.nx-btn { @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition; }
+.nx-btn-primary { @apply nx-btn bg-nexus-red text-white hover:bg-red-700; }
+.nx-btn-blue { @apply nx-btn bg-nexus-blue text-white hover:bg-blue-600; }
+.nx-btn-ghost { @apply nx-btn border border-nexus-border text-slate-200 hover:bg-white/5; }
+.nx-input { @apply w-full rounded-xl border border-nexus-border bg-nexus-bg px-3 py-2.5 text-sm outline-none focus:border-nexus-blue; }
