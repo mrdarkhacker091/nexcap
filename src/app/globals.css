@@ -1,16 +1,30 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
 body {
-  @apply bg-nexus-bg text-slate-100 antialiased min-h-screen;
+  @apply bg-nxt-soft text-nxt-text antialiased min-h-screen font-sans;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(225,6,0,0.18), transparent),
-    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(59,130,246,0.12), transparent);
+    radial-gradient(ellipse 90% 60% at 10% -10%, rgba(37,99,235,0.12), transparent),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(59,130,246,0.08), transparent);
 }
-.nx-card { @apply rounded-2xl border border-nexus-border bg-nexus-card/90 shadow-xl; }
-.nx-btn { @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition; }
-.nx-btn-primary { @apply nx-btn bg-nexus-red text-white hover:bg-red-700; }
-.nx-btn-blue { @apply nx-btn bg-nexus-blue text-white hover:bg-blue-600; }
-.nx-btn-ghost { @apply nx-btn border border-nexus-border text-slate-200 hover:bg-white/5; }
-.nx-input { @apply w-full rounded-xl border border-nexus-border bg-nexus-bg px-3 py-2.5 text-sm outline-none focus:border-nexus-blue; }
+
+.nxt-card {
+  @apply rounded-2xl border border-nxt-line bg-white shadow-card;
+}
+.nxt-btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98];
+}
+.nxt-btn-primary {
+  @apply nxt-btn bg-nxt-blue text-white hover:bg-blue-700 shadow-soft;
+}
+.nxt-btn-outline {
+  @apply nxt-btn border border-nxt-line bg-white text-nxt-text hover:bg-nxt-sky;
+}
+.nxt-input {
+  @apply w-full rounded-xl border border-nxt-line bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-nxt-blue focus:ring-4 focus:ring-blue-100;
+}
+.nxt-label {
+  @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-nxt-mute;
+}

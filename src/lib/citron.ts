@@ -1,13 +1,7 @@
 import { CONFIG } from './config';
 
-export async function assistEngine(prompt: string, imageUrl?: string) {
+export async function assistEngine(prompt: string) {
   try {
-    const userContent: any = imageUrl
-      ? [
-          { type: 'text', text: prompt },
-          { type: 'image_url', image_url: { url: imageUrl } },
-        ]
-      : prompt;
     const res = await fetch(CONFIG.citronUrl, {
       method: 'POST',
       headers: {
@@ -20,17 +14,17 @@ export async function assistEngine(prompt: string, imageUrl?: string) {
           {
             role: 'system',
             content:
-              'You are the NEXUS CAPTCHA assistant for LORD SATANUS. Only help with this app: CAPTCHA, face/fingerprint gates, projects, VIP, security. Professional. No secrets.',
+              'You are the NXT CAPTCHA product assistant. Help only with this platform: CAPTCHA, verification, projects, VIP, security, API integration. Professional, clear, no secrets.',
           },
-          { role: 'user', content: userContent },
+          { role: 'user', content: prompt },
         ],
-        temperature: 0.5,
+        temperature: 0.45,
       }),
     });
-    if (!res.ok) return 'Assistant temporarily unavailable.';
+    if (!res.ok) return 'Assistant is temporarily unavailable. Try again shortly.';
     const data = await res.json();
     return data?.choices?.[0]?.message?.content || data?.content || data?.answer || 'No response.';
   } catch {
-    return 'Assistant connection failed.';
+    return 'Could not reach the assistant right now.';
   }
 }

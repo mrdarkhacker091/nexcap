@@ -8,15 +8,9 @@ export async function GET() {
   const d = db();
   return NextResponse.json({
     users: d.users.length,
-    vip: d.users.filter((u) => u.plan === 'VIP').length,
-    free: d.users.filter((u) => u.plan === 'FREE').length,
-    suspended: d.users.filter((u) => u.status === 'SUSPENDED').length,
+    verified: d.verifications.filter((v: any) => v.success).length,
+    premium: d.users.filter((u) => u.plan === 'VIP').length,
     projects: d.projects.length,
-    web: d.projects.filter((p) => p.type === 'WEBSITE').length,
-    tg: d.projects.filter((p) => p.type === 'TELEGRAM').length,
-    messages: d.messages.length,
-    openMsg: d.messages.filter((m) => m.status === 'OPEN').length,
-    verifications: d.verifications.filter((v) => v.success).length,
-    events: d.events.length,
+    openTickets: d.messages.filter((m: any) => m.status === 'OPEN').length,
   });
 }

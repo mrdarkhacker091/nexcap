@@ -3,14 +3,24 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        nexus: {
-          bg: '#07090d', panel: '#0e131a', card: '#121821', border: '#1e2836',
-          red: '#e10600', blue: '#3b82f6', green: '#22c55e', mute: '#94a3b8',
+        nxt: {
+          blue: '#2563eb',
+          blue2: '#3b82f6',
+          sky: '#eff6ff',
+          soft: '#f8fbff',
+          card: '#ffffff',
+          line: '#e2e8f0',
+          text: '#0f172a',
+          mute: '#64748b',
+          green: '#16a34a',
         },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Orbitron', 'Inter', 'sans-serif'],
+      },
+      boxShadow: {
+        soft: '0 10px 40px rgba(37, 99, 235, 0.08)',
+        card: '0 4px 24px rgba(15, 23, 42, 0.06)',
       },
     },
   },

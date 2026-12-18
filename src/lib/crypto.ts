@@ -2,17 +2,17 @@ import crypto from 'crypto';
 import { CONFIG } from './config';
 
 export function randomKey(prefix = 'nx') {
-  return `${prefix}_${crypto.randomBytes(16).toString('hex')}`;
+  return `${prefix}_${crypto.randomBytes(14).toString('hex')}`;
 }
 
-export function signToken(payload: object, ttlSec = 600) {
+export function signToken(payload: object, ttlSec = 900) {
   const body = Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + ttlSec * 1000 })).toString('base64url');
   const sig = crypto.createHmac('sha256', CONFIG.jwtSecret).update(body).digest('base64url');
   return `${body}.${sig}`;
 }
 
 export function verifySignedToken(token: string) {
-  const [body, sig] = token.split('.');
+  const [body, sig] = (token || '').split('.');
   if (!body || !sig) return null;
   const expect = crypto.createHmac('sha256', CONFIG.jwtSecret).update(body).digest('base64url');
   try {

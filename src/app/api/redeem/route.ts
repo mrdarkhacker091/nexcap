@@ -8,22 +8,12 @@ export async function POST(req: Request) {
   const code = String((await req.json()).code || '').toUpperCase().trim();
   let result: any = null;
   writeDb((d) => {
-    const row = d.codes.find((c) => c.code === code);
-    if (!row) {
-      result = { error: 'Invalid code' };
-      return;
-    }
-    if (row.usedCount >= row.maxUses) {
-      result = { error: 'Code fully used' };
-      return;
-    }
+    const row = d.codes.find((c: any) => c.code === code);
+    if (!row) { result = { error: 'Invalid code' }; return; }
+    if (row.usedCount >= row.maxUses) { result = { error: 'Code fully used' }; return; }
     row.usedCount += 1;
     const u = d.users.find((x) => x.id === user.id);
-    if (u) {
-      u.plan = 'VIP';
-      u.planUntil = new Date(Date.now() + row.days * 86400000).toISOString();
-      result = { ok: true, days: row.days, planUntil: u.planUntil };
-    }
+    if (u) { u.plan = 'VIP'; u.planUntil = new Date(Date.now() + row.days * 86400000).toISOString(); result = { ok: true, days: row.days }; }
   });
   if (result?.error) return NextResponse.json(result, { status: 400 });
   return NextResponse.json(result);
