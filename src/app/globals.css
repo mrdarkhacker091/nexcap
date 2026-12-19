@@ -3,15 +3,39 @@
 @tailwind utilities;
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
+:root {
+  --bg: #f8fbff;
+  --card: #ffffff;
+  --text: #0f172a;
+  --mute: #64748b;
+  --line: #e2e8f0;
+  --sky: #eff6ff;
+}
+html.dark {
+  --bg: #0b1220;
+  --card: #111827;
+  --text: #e5e7eb;
+  --mute: #94a3b8;
+  --line: #1f2a3d;
+  --sky: #152238;
+}
 body {
-  @apply bg-nxt-soft text-nxt-text antialiased min-h-screen font-sans;
+  background: var(--bg);
+  color: var(--text);
+  @apply antialiased min-h-screen font-sans;
   background-image:
     radial-gradient(ellipse 90% 60% at 10% -10%, rgba(37,99,235,0.12), transparent),
     radial-gradient(ellipse 70% 50% at 100% 0%, rgba(59,130,246,0.08), transparent);
 }
-
+html.dark body {
+  background-image:
+    radial-gradient(ellipse 90% 60% at 10% -10%, rgba(37,99,235,0.18), transparent),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(59,130,246,0.1), transparent);
+}
 .nxt-card {
-  @apply rounded-2xl border border-nxt-line bg-white shadow-card;
+  background: var(--card);
+  border: 1px solid var(--line);
+  @apply rounded-2xl shadow-card;
 }
 .nxt-btn {
   @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98];
@@ -20,11 +44,22 @@ body {
   @apply nxt-btn bg-nxt-blue text-white hover:bg-blue-700 shadow-soft;
 }
 .nxt-btn-outline {
-  @apply nxt-btn border border-nxt-line bg-white text-nxt-text hover:bg-nxt-sky;
+  @apply nxt-btn border text-sm;
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--text);
 }
+.nxt-btn-outline:hover { background: var(--sky); }
 .nxt-input {
-  @apply w-full rounded-xl border border-nxt-line bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-nxt-blue focus:ring-4 focus:ring-blue-100;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  @apply px-3.5 py-2.5 text-sm outline-none transition focus:border-nxt-blue focus:ring-4 focus:ring-blue-100;
 }
 .nxt-label {
-  @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-nxt-mute;
+  @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide;
+  color: var(--mute);
 }
+.text-mute { color: var(--mute); }

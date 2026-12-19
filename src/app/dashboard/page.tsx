@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LogoMark, IconFolder, IconUser, IconChat, IconCard, IconShield, IconSpark, IconHome } from '@/components/Icons';
 import { BottomNav } from '@/components/BottomNav';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 
 function DashInner() {
   const router = useRouter();
@@ -27,15 +29,37 @@ function DashInner() {
   const [chat, setChat] = useState<any[]>([]);
   const [input, setInput] = useState('');
   const [code, setCode] = useState('');
+  const [profileForm, setProfileForm] = useState({ name: '', phone: '', bio: '', avatar: '' });
+  const [adminInput, setAdminInput] = useState('');
+  const [adminMsgs, setAdminMsgs] = useState<any[]>([]);
+  const [chatKind, setChatKind] = useState<'ai' | 'admin'>('ai');
+  const [showAiProfile, setShowAiProfile] = useState(false);
+  const [aiProfile, setAiProfile] = useState<any>({ name: 'NXT Assistant', bio: '', avatar: '', verified: true, tagline: '', about: '' });
+  const [unreadTotal, setUnreadTotal] = useState(0);
 
   useEffect(() => {
     (async () => {
       const me = await fetch('/api/auth/me');
       if (!me.ok) return router.push('/login');
-      setUser((await me.json()).user);
+      const u = (await me.json()).user;
+      setUser(u);
+      setProfileForm({ name: u.name || '', phone: u.phone || '', bio: u.bio || '', avatar: u.avatar || '' });
+      setUnreadTotal((u.unreadAdmin || 0) + (u.unreadAi || 0));
       setProjects((await (await fetch('/api/projects')).json()).projects || []);
       const c = await fetch('/api/chat');
       if (c.ok) setChat((await c.json()).messages || []);
+      const ac = await fetch('/api/admin-chat?kind=admin');
+      if (ac.ok) {
+        const aj = await ac.json();
+        setAdminMsgs(aj.messages || []);
+        if (aj.aiProfile) setAiProfile(aj.aiProfile);
+      }
+      const ai = await fetch('/api/admin-chat?kind=ai');
+      if (ai.ok) {
+        const aij = await ai.json();
+        setChat(aij.messages || []);
+        if (aij.aiProfile) setAiProfile(aij.aiProfile);
+      }
     })();
   }, [router]);
 
@@ -46,7 +70,7 @@ function DashInner() {
     { t: 'Profile', d: 'Your details', href: '/dashboard?tab=profile', icon: IconUser },
     { t: 'Chat with AI', d: 'Get smart help', href: '/dashboard?tab=chat', icon: IconChat },
     { t: 'Payments', d: 'Upgrade plan', href: '/dashboard?tab=payment', icon: IconCard },
-    { t: 'Security', d: 'Keep safe always', href: '/docs', icon: IconShield },
+    { t: 'Security', d: 'Keep safe always', href: '/dashboard?tab=security', icon: IconShield },
   ];
 
   return (
@@ -61,6 +85,7 @@ function DashInner() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {user.role === 'ADMIN' && <Link href="/admin" className="nxt-btn-outline text-xs">Admin Panel</Link>}
             <button className="nxt-btn-outline text-xs" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/'); }}>Logout</button>
           </div>
@@ -76,7 +101,7 @@ function DashInner() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="text-sm text-blue-100">Welcome back,</div>
-                  <div className="text-2xl font-extrabold">{user.name}</div>
+                  <div className="flex items-center gap-2 text-2xl font-extrabold">{user.name}{(user.verified || user.role==='ADMIN' || user.plan==='VIP') && <VerifiedBadge />}</div>
                   <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">
                     {user.plan} plan
                   </div>
@@ -125,7 +150,7 @@ function DashInner() {
                   e.preventDefault();
                   const res = await fetch('/api/projects', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'WEBSITE', name: websiteName, websiteName, domain, siteUrl: siteUrl || domain, captchaType }),
+                    body: JSON.stringify({ type: 'WEBSITE', name: websiteName, websiteName, domain, siteUrl: siteUrl || domain, captchaType, apiBase: window.location.origin }),
                   });
                   const data = await res.json();
                   if (!res.ok) return setNotice(data.error || 'Failed');
@@ -154,7 +179,7 @@ function DashInner() {
                   e.preventDefault();
                   const res = await fetch('/api/projects', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'TELEGRAM', botUsername, name: botUsername, captchaType, setupMode }),
+                    body: JSON.stringify({ type: 'TELEGRAM', botUsername, name: botUsername, captchaType, setupMode, apiBase: window.location.origin }),
                   });
                   const data = await res.json();
                   if (!res.ok) return setNotice(data.error || 'Failed');
@@ -188,14 +213,24 @@ function DashInner() {
             </div>
 
             {keys && createdProject && (
-              <div className="nxt-card space-y-3 p-5">
+              <div id="api-credentials" className="nxt-card space-y-3 p-5">
                 <h3 className="font-bold">Your API credentials</h3>
-                <pre className="overflow-x-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">{`Public Key: ${keys.publicKey}
-Secret Key: ${keys.secretKey}
-API URL: ${typeof window !== 'undefined' ? window.location.origin : ''}
-Challenge: POST /api/captcha/challenge
-Verify:    POST /api/captcha/verify
-Type: ${createdProject.captchaType || 'math'}`}</pre>
+                <div className="space-y-2 text-sm">
+                  {[
+                    ['API URL', typeof window !== 'undefined' ? window.location.origin : ''],
+                    ['Public key', keys.publicKey],
+                    ['Secret key', keys.secretKey],
+                  ].map(([label, val]) => (
+                    <div key={label as string} className="flex items-start gap-2 rounded-xl border border-nxt-line p-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-mute">{label}</div>
+                        <code className="break-all text-xs">{val as string}</code>
+                      </div>
+                      <button type="button" className="nxt-btn-outline text-xs shrink-0" onClick={() => { navigator.clipboard.writeText(String(val)); setNotice(String(label)+' copied'); }}>Copy</button>
+                    </div>
+                  ))}
+                  <p className="text-xs text-mute">Keys stay saved under this project. Open Projects anytime to copy again. A copy was also emailed if mail is configured.</p>
+                </div>
 
                 {createdProject.type === 'TELEGRAM' && howTo?.manual && (
                   <div>
@@ -251,53 +286,165 @@ Type: ${createdProject.captchaType || 'math'}`}</pre>
 
             <div className="nxt-card divide-y divide-nxt-line">
               {projects.map((p) => (
-                <div key={p.id} className="flex items-center justify-between p-4 text-sm">
-                  <div>
-                    <div className="font-semibold">{p.name}</div>
-                    <div className="text-xs text-nxt-mute">{p.type} · {p.captchaType || 'math'}{p.domain ? ` · ${p.domain}` : ''}{p.botUsername ? ` · @${p.botUsername}` : ''}</div>
+                <div key={p.id} className="p-4 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-semibold">{p.name}</div>
+                      <div className="text-xs text-mute">{p.type} · {p.captchaType || 'math'}{p.domain ? ` · ${p.domain}` : ''}{p.botUsername ? ` · @${p.botUsername}` : ''}</div>
+                    </div>
+                    <button type="button" className="nxt-btn-outline text-xs" onClick={() => {
+                      if (!p.publicKey || !p.secretKey) {
+                        setNotice('No API keys found for this project. Create a new one.');
+                        return;
+                      }
+                      setCreatedProject(p);
+                      setKeys({ publicKey: p.publicKey, secretKey: p.secretKey });
+                      setHowTo(
+                        p.type === 'TELEGRAM'
+                          ? {
+                              manual: [
+                                'Add your public key to the bot config.',
+                                'Before allowing a new user, POST /api/captcha/challenge with publicKey and type.',
+                                'Show the question to the user (math / puzzle).',
+                                'POST /api/captcha/verify with challengeId and their answer.',
+                                'Only continue if success is true.',
+                              ],
+                            }
+                          : {
+                              manual: [
+                                'Load the NXT CAPTCHA widget or call the API from your backend.',
+                                'POST /api/captcha/challenge with your publicKey.',
+                                'Show challenge to the visitor.',
+                                'POST /api/captcha/verify on your server with the answer.',
+                                'Allow the action only when verificationToken is valid.',
+                              ],
+                            }
+                      );
+                      setNotice('Loaded saved API keys for this project');
+                      setTimeout(() => {
+                        document.getElementById('api-credentials')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }, 50);
+                    }}>View keys</button>
                   </div>
-                  <code className="text-xs text-nxt-blue">{String(p.publicKey).slice(0, 14)}…</code>
                 </div>
               ))}
-              {!projects.length && <div className="p-4 text-sm text-nxt-mute">No projects yet. Choose Website or Telegram bot above.</div>}
+              {!projects.length && <div className="p-4 text-sm text-mute">No projects yet. Choose Website or Telegram bot above.</div>}
             </div>
           </div>
         )}
 
         {tab === 'profile' && (
-          <div className="nxt-card space-y-2 p-6">
-            <h2 className="text-lg font-bold">Profile</h2>
-            <p className="text-sm"><span className="text-nxt-mute">Name:</span> {user.name}</p>
-            <p className="text-sm"><span className="text-nxt-mute">Email:</span> {user.email}</p>
-            <p className="text-sm"><span className="text-nxt-mute">Phone:</span> {user.phone || '—'}</p>
-            <p className="text-sm"><span className="text-nxt-mute">Plan:</span> {user.plan}</p>
+          <div className="space-y-4">
+            <div className="nxt-card p-6">
+              <div className="flex items-center gap-4">
+                <div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-blue-200 bg-nxt-sky">
+                  {profileForm.avatar ? <img src={profileForm.avatar} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-nxt-blue">{(user.name||'U')[0]}</div>}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 text-lg font-bold">{user.name}{(user.verified || user.plan==='VIP' || user.role==='ADMIN') && <VerifiedBadge />}</div>
+                  <div className="text-sm text-mute">{user.email}</div>
+                  <div className="text-xs text-mute">{user.plan} plan</div>
+                </div>
+              </div>
+              <form className="mt-5 space-y-3" onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await fetch('/api/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profileForm) });
+                const data = await res.json();
+                if (!res.ok) return setNotice(data.error || 'Update failed');
+                setUser(data.user);
+                setNotice('Profile updated');
+              }}>
+                <label className="nxt-label">Profile photo</label>
+                <input type="file" accept="image/*" className="block w-full text-sm" onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  if (f.size > 500000) return setNotice('Image too large (max ~500KB)');
+                  const reader = new FileReader();
+                  reader.onload = () => setProfileForm((p) => ({ ...p, avatar: String(reader.result) }));
+                  reader.readAsDataURL(f);
+                }} />
+                <input className="nxt-input" placeholder="Display name" value={profileForm.name} onChange={(e)=>setProfileForm({...profileForm, name:e.target.value})} />
+                <input className="nxt-input" placeholder="Phone" value={profileForm.phone} onChange={(e)=>setProfileForm({...profileForm, phone:e.target.value})} />
+                <textarea className="nxt-input min-h-[90px]" placeholder="Bio" value={profileForm.bio} onChange={(e)=>setProfileForm({...profileForm, bio:e.target.value})} />
+                <button className="nxt-btn-primary">Save profile</button>
+              </form>
+            </div>
           </div>
         )}
 
         {tab === 'chat' && (
-          <div className="nxt-card flex h-[520px] flex-col p-4">
-            <div className="mb-3 flex items-center gap-2 border-b border-nxt-line pb-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-nxt-sky text-nxt-blue"><IconSpark className="h-5 w-5" /></div>
-              <div>
-                <div className="text-sm font-bold">Chat with AI</div>
-                <div className="text-[11px] text-nxt-mute">Product help only · synced across devices</div>
+          <div className="nxt-card flex h-[min(78vh,720px)] flex-col overflow-hidden">
+            <div className="flex items-center justify-between border-b border-nxt-line p-3">
+              <div className="flex gap-2">
+                <button type="button" className={`rounded-lg px-3 py-1.5 text-xs font-bold ${chatKind==='ai'?'bg-nxt-blue text-white':'bg-transparent text-mute'}`} onClick={()=>{ setChatKind('ai'); fetch('/api/admin-chat?kind=ai&read=1').then(r=>r.json()).then(d=>{ setChat(d.messages||[]); if(d.aiProfile) setAiProfile(d.aiProfile); setUser((u:any)=>u?{...u,unreadAi:0}:u); }); }}>AI chat</button>
+                <button type="button" className={`rounded-lg px-3 py-1.5 text-xs font-bold ${chatKind==='admin'?'bg-nxt-blue text-white':'bg-transparent text-mute'}`} onClick={()=>{ setChatKind('admin'); fetch('/api/admin-chat?kind=admin&read=1').then(r=>r.json()).then(d=>{ setAdminMsgs(d.messages||[]); setUser((u:any)=>u?{...u,unreadAdmin:0}:u); }); }}>Contact admin</button>
               </div>
+              {chatKind==='ai' && (
+                <button type="button" className="flex items-center gap-2 text-xs font-semibold text-nxt-blue" onClick={()=>setShowAiProfile(true)}>
+                  <span className="h-6 w-6 overflow-hidden rounded-full bg-nxt-blue text-white">
+                    {aiProfile?.avatar ? <img src={aiProfile.avatar} className="h-full w-full object-cover" alt="" /> : <span className="flex h-full w-full items-center justify-center"><IconSpark className="h-3.5 w-3.5" /></span>}
+                  </span>
+                  View AI profile
+                </button>
+              )}
             </div>
-            <div className="flex-1 space-y-2 overflow-y-auto">
-              {chat.map((m) => (
-                <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${m.role === 'user' ? 'ml-auto bg-nxt-blue text-white' : 'bg-nxt-sky text-nxt-text'}`}>{m.content}</div>
-              ))}
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {(chatKind==='ai' ? chat : adminMsgs).map((m: any) => {
+                const isUser = chatKind==='ai' ? m.role==='user' : m.from==='USER';
+                if (chatKind==='ai' && !isUser) {
+                  return (
+                    <div key={m.id} className="flex max-w-[90%] items-end gap-2">
+                      <button type="button" className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-nxt-blue text-white" onClick={()=>setShowAiProfile(true)} title="View AI profile">
+                        {aiProfile?.avatar ? <img src={aiProfile.avatar} className="h-full w-full object-cover" alt="" /> : <span className="flex h-full w-full items-center justify-center"><IconSpark className="h-4 w-4" /></span>}
+                      </button>
+                      <div className="rounded-2xl bg-nxt-sky px-3 py-2 text-sm">{m.content}</div>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${isUser ? 'ml-auto bg-nxt-blue text-white' : 'bg-nxt-sky'}`}>{m.content}</div>
+                );
+              })}
+              {!(chatKind==='ai' ? chat : adminMsgs).length && (
+                <p className="text-sm text-mute">{chatKind==='ai' ? 'Start a conversation with the assistant.' : 'Message the admin. They will see it in the admin panel.'}</p>
+              )}
             </div>
-            <form className="mt-3 flex gap-2" onSubmit={async (e) => {
+            <form className="flex gap-2 border-t border-nxt-line p-3" onSubmit={async (e) => {
               e.preventDefault();
-              if (!input.trim()) return;
-              const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: input }) });
+              const text = chatKind==='ai' ? input : adminInput;
+              if (!text.trim()) return;
+              const res = await fetch(chatKind==='ai' ? '/api/chat' : '/api/admin-chat', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(chatKind==='ai' ? { content: text } : { content: text, kind: 'admin' }),
+              });
               const data = await res.json();
-              if (res.ok) { setChat(data.messages || []); setInput(''); }
+              if (!res.ok) return setNotice(data.error || 'Failed');
+              if (chatKind==='ai') { setChat(data.messages||[]); setInput(''); }
+              else { setAdminMsgs(data.messages||[]); setAdminInput(''); }
             }}>
-              <input className="nxt-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about NXT CAPTCHA…" />
+              <input className="nxt-input" value={chatKind==='ai'?input:adminInput} onChange={(e)=> chatKind==='ai'?setInput(e.target.value):setAdminInput(e.target.value)} placeholder={chatKind==='ai'?'Message AI…':'Message admin…'} />
               <button className="nxt-btn-primary">Send</button>
             </form>
+          </div>
+        )}
+
+        {tab === 'security' && (
+          <div className="space-y-4">
+            <div className="nxt-card p-6">
+              <h2 className="text-lg font-bold">Security</h2>
+              <p className="mt-1 text-sm text-mute">Account protection settings for your NXT CAPTCHA profile.</p>
+              <ul className="mt-4 space-y-2 text-sm text-mute">
+                <li>• Human verification (NXT CAPTCHA) is required on login and registration.</li>
+                <li>• Email verification codes expire after 10 minutes.</li>
+                <li>• Security question can be used to reset your password.</li>
+                <li>• Premium accounts show a verified badge on the profile.</li>
+                <li>• Keep your API secret keys private — never share them publicly.</li>
+              </ul>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <a className="nxt-btn-outline" href="/forgot-password">Reset password</a>
+                <button type="button" className="nxt-btn-primary" onClick={() => window.location.href='/dashboard?tab=profile'}>Edit profile</button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -336,6 +483,57 @@ Type: ${createdProject.captchaType || 'math'}`}</pre>
           </div>
         )}
       </div>
+
+      {showAiProfile && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => setShowAiProfile(false)}>
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            <div className="relative bg-gradient-to-b from-blue-600 to-blue-500 px-6 pb-16 pt-6 text-white">
+              <button type="button" className="absolute right-4 top-4 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold" onClick={() => setShowAiProfile(false)}>Close</button>
+              <div className="text-center text-xs font-semibold uppercase tracking-wide text-blue-100">AI assistant</div>
+            </div>
+            <div className="-mt-12 flex flex-col items-center px-6 pb-6">
+              <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-white bg-nxt-blue text-white shadow-lg">
+                {aiProfile?.avatar ? (
+                  <img src={aiProfile.avatar} className="h-full w-full object-cover" alt={aiProfile?.name || 'AI'} />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center"><IconSpark className="h-10 w-10" /></div>
+                )}
+              </div>
+              <div className="mt-3 flex items-center gap-1.5 text-xl font-extrabold">
+                {aiProfile?.name || 'NXT Assistant'}
+                {(aiProfile?.verified !== false) && <VerifiedBadge size={18} />}
+              </div>
+              <div className="mt-1 text-center text-sm text-mute">
+                {aiProfile?.tagline || 'Your CAPTCHA & account assistant'}
+              </div>
+              <div className="mt-4 w-full rounded-2xl border border-nxt-line bg-nxt-soft p-4 text-sm">
+                <div className="text-xs font-bold uppercase tracking-wide text-mute">About</div>
+                <p className="mt-1">
+                  {aiProfile?.about || aiProfile?.bio || 'Official NXT CAPTCHA helper. Helps with verification, projects, API keys and support inside this app.'}
+                </p>
+              </div>
+              {aiProfile?.bio && aiProfile?.about && aiProfile.bio !== aiProfile.about && (
+                <div className="mt-3 w-full rounded-2xl border border-nxt-line p-4 text-sm">
+                  <div className="text-xs font-bold uppercase tracking-wide text-mute">Bio</div>
+                  <p className="mt-1 text-mute">{aiProfile.bio}</p>
+                </div>
+              )}
+              <div className="mt-4 grid w-full grid-cols-2 gap-2 text-center text-xs">
+                <div className="rounded-xl border border-nxt-line p-3">
+                  <div className="font-bold text-nxt-blue">Verified</div>
+                  <div className="text-mute">Official AI</div>
+                </div>
+                <div className="rounded-xl border border-nxt-line p-3">
+                  <div className="font-bold text-nxt-blue">In-app only</div>
+                  <div className="text-mute">Projects & keys</div>
+                </div>
+              </div>
+              <button type="button" className="nxt-btn-primary mt-5 w-full" onClick={() => setShowAiProfile(false)}>Back to chat</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <BottomNav />
     </div>
   );

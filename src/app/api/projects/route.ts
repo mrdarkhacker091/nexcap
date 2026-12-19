@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import { db, writeDb, uid } from '@/lib/store';
 import { randomKey } from '@/lib/crypto';
+import { sendKeysEmail } from '@/lib/mail';
 
 export async function GET() {
   const user = await getSessionUser();
@@ -51,6 +52,20 @@ export async function POST(req: Request) {
   }
 
   writeDb((d) => d.projects.push(project));
+
+  // best-effort email keys to the account owner
+  try {
+    const origin = String(body.apiBase || '').replace(/\/$/, '') || 'https://YOUR_NXT_DOMAIN';
+    await sendKeysEmail(user.email, {
+      name: project.name,
+      publicKey,
+      secretKey,
+      apiBase: origin,
+      type: project.type,
+    });
+  } catch (e) {
+    console.error('keys email failed', e);
+  }
 
   return NextResponse.json({
     project,

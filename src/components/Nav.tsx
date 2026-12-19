@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { LogoMark } from './Icons';
+import { ThemeToggle } from './ThemeToggle';
 
 export function Nav() {
   return (
@@ -15,7 +16,11 @@ export function Nav() {
           <Link href="/pricing" className="hover:text-nxt-blue">Pricing</Link>
           <Link href="/contact" className="hover:text-nxt-blue">Support</Link>
         </nav>
-        <Link href="/register" className="nxt-btn-primary text-xs md:text-sm">Get Started</Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link href="/login" className="nxt-btn-outline text-xs md:text-sm hidden sm:inline-flex">Login</Link>
+          <Link href="/register" className="nxt-btn-primary text-xs md:text-sm">Get Started</Link>
+        </div>
       </div>
     </header>
   );
